@@ -110,8 +110,21 @@ def self_test(dest=DEFAULT_DEST):
     if on_disk != data:
         print("SELF-TEST FAIL: re-read bytes differ from ENTRY", file=sys.stderr)
         return 1
-    print("SELF-TEST OK: %d chars, %d bytes, sha256 %s"
-          % (len(text), len(data), hashlib.sha256(data).hexdigest()))
+    if on_disk[-1:] == b"\n" or on_disk[-1:] == b"\r":
+        print("SELF-TEST FAIL: entry.txt ends with a newline", file=sys.stderr)
+        return 1
+    try:
+        decoded = on_disk.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        print("SELF-TEST FAIL: entry.txt is not valid UTF-8: %s" % exc,
+              file=sys.stderr)
+        return 1
+    if decoded != ENTRY:
+        print("SELF-TEST FAIL: decoded entry.txt differs from ENTRY",
+              file=sys.stderr)
+        return 1
+    print("SELF-TEST OK: %d chars, %d bytes, on-disk sha256 %s"
+          % (len(text), len(data), hashlib.sha256(on_disk).hexdigest()))
     print("ENTRY: %s" % text)
     return 0
 
